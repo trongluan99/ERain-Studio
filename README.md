@@ -1,6 +1,7 @@
 # 🚀 Hướng Dẫn & Code Mẫu Tích Hợp ERain-Studio Ads SDK (GMA Next-Gen SDK)
 
 Tài liệu này cung cấp toàn bộ mã nguồn ví dụ (Example Code) chi tiết cho từng định dạng quảng cáo và luồng tích hợp của thư viện **ERain-Studio** theo chuẩn **Google Mobile Ads (GMA) Next-Gen SDK** (`com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.6.0`).
+Tài liệu này cung cấp toàn bộ mã nguồn ví dụ (Example Code) chi tiết cho từng định dạng quảng cáo và luồng tích hợp của thư viện **ERain-Studio** theo chuẩn **Google Mobile Ads (GMA) Next-Gen SDK** (`com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0`).
 
 ---
 
@@ -31,6 +32,11 @@ Tài liệu này cung cấp toàn bộ mã nguồn ví dụ (Example Code) chi t
 11. [Quản Lý UMP Consent (GDPR) & In-App Update](#11-quản-lý-ump-consent-gdpr--in-app-update)
 12. [Công Cụ Debug Ads & Bidding Inspector (ERainAdDebugManager)](#12-công-cụ-debug-ads--bidding-inspector-erainaddebugmanager)
 13. [Bảng Mã Lỗi & Khắc Phục (Troubleshooting)](#13-bảng-mã-lỗi--khắc-phục-troubleshooting)
+10. [Squeezeback Ads (GMA Next-Gen 1.7.0+)](#10-squeezeback-ads-gma-next-gen-170)
+11. [In-App Purchase & Subscription (Google Play Billing 9.0)](#11-in-app-purchase--subscription-google-play-billing-90)
+12. [Quản Lý UMP Consent (GDPR) & In-App Update](#12-quản-lý-ump-consent-gdpr--in-app-update)
+13. [Công Cụ Debug Ads & Bidding Inspector (ERainAdDebugManager)](#13-công-cụ-debug-ads--bidding-inspector-erainaddebugmanager)
+14. [Bảng Mã Lỗi & Khắc Phục (Troubleshooting)](#14-bảng-mã-lỗi--khắc-phục-troubleshooting)
 
 ---
 
@@ -57,10 +63,10 @@ dependencyResolutionManagement {
 ```groovy
 dependencies {
     // ERain-Studio Ads Library (Next-Gen)
-    implementation project(':ads') // Hoặc implementation 'com.github.trongluan99:ERain-Studio:7.0.0'
+    implementation project(':ads') // Hoặc implementation 'com.github.trongluan99:ERain-Studio:2.6'
 
-    // Google Mobile Ads Next-Gen SDK 1.6.0
-    implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.6.0'
+    // Google Mobile Ads Next-Gen SDK 1.7.0
+    implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'
 
     // AndroidX & UI
     implementation 'androidx.appcompat:appcompat:1.7.1'
@@ -807,6 +813,85 @@ fun showSwipeableFeedDialog() {
 ---
 
 ## 10. In-App Purchase & Subscription (Google Play Billing 9.0)
+## 10. Squeezeback Ads (GMA Next-Gen 1.7.0+)
+
+Định dạng quảng cáo **Squeezeback Ad** (thử nghiệm từ `ads-mobile-sdk:1.7.0`, cần gắn `@OptIn(ExperimentalApi::class)` tại class/hàm sử dụng). ID test chính thức của Google: `ca-app-pub-3940256099942544/9983381271`.
+
+```kotlin
+import android.graphics.Color
+import com.ads.module.ads.wrapper.ApSqueezebackAd
+import com.google.android.libraries.ads.mobile.sdk.common.ExperimentalApi
+import com.google.android.libraries.ads.mobile.sdk.squeezeback.SqueezebackAd
+import com.google.android.libraries.ads.mobile.sdk.squeezeback.SqueezebackAdOptions
+
+@OptIn(ExperimentalApi::class)
+class SqueezebackDemo {
+    private var mSqueezebackAd: ApSqueezebackAd? = null
+
+    // Cách 1: Tải và tự động hiển thị ngay (1 chạm):
+    fun loadAndShowSqueezeback(activity: Activity) {
+        val options = SqueezebackAdOptions.Builder()
+            .setFallbackBackgroundColor(Color.BLACK)
+            .build()
+
+        ERainAd.getInstance().loadAndShowSqueezebackAd(
+            activity,
+            BuildConfig.ad_squeezeback,
+            options,
+            object : AdCallback() {
+                override fun onSqueezebackAdLoaded(squeezebackAd: SqueezebackAd?) {
+                    Log.d("Squeezeback", "Loaded: ${squeezebackAd?.adUnitId}")
+                }
+
+                override fun onSqueezebackAdShown() {
+                    Log.d("Squeezeback", "Shown")
+                }
+
+                override fun onSqueezebackAdHidden() {
+                    Log.d("Squeezeback", "Hidden")
+                }
+
+                override fun onAdFailedToLoad(i: LoadAdError?) {
+                    Log.e("Squeezeback", "Load failed: ${i?.message}")
+                }
+            }
+        )
+    }
+
+    // Cách 2: Tải trước (Preload) và hiển thị sau:
+    fun preloadSqueezeback(context: Context) {
+        mSqueezebackAd = ERainAd.getInstance().loadSqueezebackAd(
+            context,
+            BuildConfig.ad_squeezeback,
+            object : AdCallback() {
+                override fun onApSqueezebackAdLoaded(apSqueezebackAd: ApSqueezebackAd?) {
+                    Log.d("Squeezeback", "Preloaded ready=${apSqueezebackAd?.isReady()}")
+                }
+            }
+        )
+    }
+
+    fun showPreloadedSqueezeback(activity: Activity) {
+        val options = SqueezebackAdOptions.Builder()
+            .setFallbackBackgroundColor(Color.BLACK)
+            .build()
+        ERainAd.getInstance().showSqueezebackAd(activity, mSqueezebackAd, options)
+    }
+
+    // Ẩn / Huỷ Squeezeback Ad:
+    fun hideSqueezeback() {
+        ERainAd.getInstance().hideSqueezebackAd(mSqueezebackAd)
+    }
+
+    fun destroySqueezeback() {
+        ERainAd.getInstance().destroySqueezebackAd(mSqueezebackAd)
+    }
+}
+```
+
+---
+
+## 11. In-App Purchase & Subscription (Google Play Billing 9.0)
 
 Thư viện tích hợp Google Play Billing 9.0 có cơ chế tự động cache trạng thái mua hàng vào SharedPreferences để mở khóa app tức thì và không phụ thuộc độ trễ mạng:
 
@@ -845,10 +930,12 @@ AppPurchase.getInstance().showPurchaseDevBottomSheet(this)
 ---
 
 ## 11. Quản Lý UMP Consent (GDPR) & In-App Update
+## 12. Quản Lý UMP Consent (GDPR) & In-App Update
 
 Tính năng chuyên biệt tích hợp sẵn trong ERain-Studio để tuân thủ chính sách bảo mật Google Play & EEA/UK Consent:
 
 ### 11.1. UMP Privacy Consent (GDPR & Ad Privacy)
+### 12.1. UMP Privacy Consent (GDPR & Ad Privacy)
 ```kotlin
 import com.ads.module.ump.ITGAdConsent
 import com.ads.module.ump.IAdConsentCallBack
@@ -870,6 +957,7 @@ ITGAdConsent.loadAndShowConsent(
 ```
 
 ### 11.2. In-App Update (Cập nhật trực tiếp không rời app)
+### 12.2. In-App Update (Cập nhật trực tiếp không rời app)
 ```kotlin
 import com.ads.module.ump.ITGUpdateManager
 import com.ads.module.ump.IUpdateInstanceCallback
@@ -891,6 +979,7 @@ ITGUpdateManager.checkForUpdates(
 ---
 
 ## 12. Công Cụ Debug Ads & Bidding Inspector (ERainAdDebugManager)
+## 13. Công Cụ Debug Ads & Bidding Inspector (ERainAdDebugManager)
 
 Thư viện tích hợp sẵn bảng điều khiển kiểm tra quảng cáo thời gian thực chuẩn Next-Gen:
 
@@ -923,6 +1012,7 @@ Thư viện tích hợp sẵn bảng điều khiển kiểm tra quảng cáo th�
 ---
 
 ## 13. Bảng Mã Lỗi & Khắc Phục (Troubleshooting)
+## 14. Bảng Mã Lỗi & Khắc Phục (Troubleshooting)
 
 | Mã lỗi / Hiện tượng | Nguyên nhân | Cách khắc phục |
 | :--- | :--- | :--- |
